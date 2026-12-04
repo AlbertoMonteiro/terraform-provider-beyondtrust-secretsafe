@@ -50,7 +50,7 @@ public class FolderCredentialData
     public long? OwnerId { get; set; }
 
     [Key(OWNERS)]
-    [MessagePackFormatter(typeof(OwnerInfoListFormatter))]
+    [MessagePackFormatter(typeof(OwnerInfoListFormatter<,>))]
     public IList<OwnerInfo>? Owners { get; set; }
 
     [Key(CREATED_ON)]

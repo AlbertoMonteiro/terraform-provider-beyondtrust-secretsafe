@@ -1,73 +1,82 @@
 using BeyondTrust.SecretSafeProvider.Models;
 using MessagePack;
-using MessagePack.Formatters;
 
 namespace BeyondTrust.SecretSafeProvider.Serialization;
 
+// The strings here are the wire form Terraform expects, not members to route through the string formatter
+#pragma warning disable MsgPack104
+
 /// <summary>
-/// Writes the credential metadata as the map(object) declared in the schema. MessagePack builds the
-/// formatter of a generic collection through reflection, which does not survive Native AOT.
+/// Writes the credential metadata as the map(object) declared in the schema, with the attribute names
+/// of the schema, which the formatter of the record would not produce.
 /// </summary>
-public sealed class FolderCredentialMetadataMapFormatter : IMessagePackFormatter<Dictionary<string, FolderCredentialMetadataEntry>?>
+public sealed partial class FolderCredentialMetadataMapFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, Dictionary<string, FolderCredentialMetadataEntry>?>
 {
-    public void Serialize(ref MessagePackWriter writer, Dictionary<string, FolderCredentialMetadataEntry>? value, MessagePackSerializerOptions options)
+    public void Initialize(MessagePackFormatterResolver resolver)
+    {
+    }
+
+    public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, Dictionary<string, FolderCredentialMetadataEntry>? value)
     {
         if (value is null)
         {
-            writer.WriteNil();
+            buffer.WriteNil();
             return;
         }
 
-        writer.WriteMapHeader(value.Count);
+        buffer.WriteMapHeader(value.Count);
 
         foreach (var (title, entry) in value)
         {
-            writer.Write(title);
-            writer.WriteMapHeader(FolderCredentialMetadataEntry.AttributeNames.Length);
-            writer.Write(FolderCredentialMetadataEntry.SECRET_ID);
-            writer.Write(entry.SecretId);
-            writer.Write(FolderCredentialMetadataEntry.CREATED_ON);
-            writer.Write(entry.CreatedOn);
-            writer.Write(FolderCredentialMetadataEntry.CREATED_BY);
-            writer.Write(entry.CreatedBy);
-            writer.Write(FolderCredentialMetadataEntry.MODIFIED_ON);
-            writer.Write(entry.ModifiedOn);
-            writer.Write(FolderCredentialMetadataEntry.MODIFIED_BY);
-            writer.Write(entry.ModifiedBy);
+            buffer.WriteString(title);
+            buffer.WriteMapHeader(FolderCredentialMetadataEntry.AttributeNames.Length);
+            buffer.WriteString(FolderCredentialMetadataEntry.SECRET_ID);
+            buffer.WriteString(entry.SecretId);
+            buffer.WriteString(FolderCredentialMetadataEntry.CREATED_ON);
+            buffer.WriteString(entry.CreatedOn);
+            buffer.WriteString(FolderCredentialMetadataEntry.CREATED_BY);
+            buffer.WriteString(entry.CreatedBy);
+            buffer.WriteString(FolderCredentialMetadataEntry.MODIFIED_ON);
+            buffer.WriteString(entry.ModifiedOn);
+            buffer.WriteString(FolderCredentialMetadataEntry.MODIFIED_BY);
+            buffer.WriteString(entry.ModifiedBy);
         }
     }
 
-    public Dictionary<string, FolderCredentialMetadataEntry>? Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
+    public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref Dictionary<string, FolderCredentialMetadataEntry>? value)
     {
-        if (reader.TryReadNil())
-            return null;
+        if (buffer.TryReadNil())
+        {
+            value = null;
+            return;
+        }
 
-        var count = reader.ReadMapHeader();
+        var count = buffer.ReadMapHeader(ref state);
         var entries = new Dictionary<string, FolderCredentialMetadataEntry>(count, StringComparer.Ordinal);
 
         for (var i = 0; i < count; i++)
         {
-            var title = reader.ReadString()!;
+            var title = buffer.ReadString()!;
             var secretId = string.Empty;
             string? createdOn = null, createdBy = null, modifiedOn = null, modifiedBy = null;
-            var attributes = reader.ReadMapHeader();
+            var attributes = buffer.ReadMapHeader(ref state);
 
             for (var j = 0; j < attributes; j++)
             {
-                switch (reader.ReadString())
+                switch (buffer.ReadString())
                 {
-                    case FolderCredentialMetadataEntry.SECRET_ID:   secretId = reader.ReadString() ?? string.Empty; break;
-                    case FolderCredentialMetadataEntry.CREATED_ON:  createdOn = reader.ReadString(); break;
-                    case FolderCredentialMetadataEntry.CREATED_BY:  createdBy = reader.ReadString(); break;
-                    case FolderCredentialMetadataEntry.MODIFIED_ON: modifiedOn = reader.ReadString(); break;
-                    case FolderCredentialMetadataEntry.MODIFIED_BY: modifiedBy = reader.ReadString(); break;
-                    default: reader.Skip(); break;
+                    case FolderCredentialMetadataEntry.SECRET_ID:   secretId = buffer.ReadString() ?? string.Empty; break;
+                    case FolderCredentialMetadataEntry.CREATED_ON:  createdOn = buffer.ReadString(); break;
+                    case FolderCredentialMetadataEntry.CREATED_BY:  createdBy = buffer.ReadString(); break;
+                    case FolderCredentialMetadataEntry.MODIFIED_ON: modifiedOn = buffer.ReadString(); break;
+                    case FolderCredentialMetadataEntry.MODIFIED_BY: modifiedBy = buffer.ReadString(); break;
+                    default: buffer.Skip(); break;
                 }
             }
 
             entries[title] = new FolderCredentialMetadataEntry(secretId, createdOn, createdBy, modifiedOn, modifiedBy);
         }
 
-        return entries;
+        value = entries;
     }
 }

@@ -19,7 +19,7 @@ public class FolderCredentialsData
     public string? FolderName { get; set; }
 
     [Key(CREDENTIALS)]
-    [MessagePackFormatter(typeof(FolderCredentialMapFormatter))]
+    [MessagePackFormatter(typeof(FolderCredentialMapFormatter<,>))]
     public IDictionary<string, FolderCredentialEntry>? Credentials { get; set; }
 
     public static Schema GetSchema()

@@ -1,4 +1,5 @@
 ﻿using BeyondTrust.SecretSafeProvider.Models;
+using BeyondTrust.SecretSafeProvider.Serialization;
 using MessagePack;
 
 namespace BeyondTrust.SecretSafeProvider.Tests;
@@ -141,7 +142,7 @@ public class ProviderConfigurationTests
         var sut = Configuration(clientId: "id", clientSecret: "secret");
 
         // Act
-        var result = MessagePackSerializer.Deserialize<ProviderConfiguration>(MessagePackSerializer.Serialize(sut));
+        var result = MessagePackSerializer.Deserialize<ProviderConfiguration>(MessagePackSerializer.Serialize(sut, MessagePackOptions.Default), MessagePackOptions.Default);
 
         // Assert
         await Assert.That(result.Insecure).IsNull();
@@ -158,7 +159,7 @@ public class ProviderConfigurationTests
         sut.Insecure = insecure;
 
         // Act
-        var result = MessagePackSerializer.Deserialize<ProviderConfiguration>(MessagePackSerializer.Serialize(sut));
+        var result = MessagePackSerializer.Deserialize<ProviderConfiguration>(MessagePackSerializer.Serialize(sut, MessagePackOptions.Default), MessagePackOptions.Default);
 
         // Assert
         await Assert.That(result.SkipsCertificateValidation).IsEqualTo(expected);

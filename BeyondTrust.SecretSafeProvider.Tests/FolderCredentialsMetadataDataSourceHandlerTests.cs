@@ -77,7 +77,7 @@ public class FolderCredentialsMetadataDataSourceHandlerTests
 
         // Act
         var response = await _sut.ReadAsync(ReadRequest(folderId: FOLDER_ID));
-        var json = MessagePackSerializer.ConvertToJson(response.State.Msgpack.Memory);
+        var json = MessagePackSerializer.ConvertToJson(response.State.Msgpack.Span);
         var raw = Encoding.UTF8.GetString(response.State.Msgpack.ToByteArray());
 
         // Assert
@@ -182,7 +182,7 @@ public class FolderCredentialsMetadataDataSourceHandlerTests
         var data = new FolderCredentialsMetadataData { FolderName = "app" };
 
         // Act
-        var result = MessagePackSerializer.Deserialize<FolderCredentialsMetadataData>(MessagePackSerializer.Serialize(data));
+        var result = MessagePackSerializer.Deserialize<FolderCredentialsMetadataData>(MessagePackSerializer.Serialize(data, MessagePackOptions.Default), MessagePackOptions.Default);
 
         // Assert
         await Assert.That(result.FolderName).IsEqualTo("app");

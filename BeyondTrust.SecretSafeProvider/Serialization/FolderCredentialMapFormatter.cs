@@ -1,79 +1,88 @@
 using BeyondTrust.SecretSafeProvider.Models;
 using MessagePack;
-using MessagePack.Formatters;
 
 namespace BeyondTrust.SecretSafeProvider.Serialization;
 
+// The strings here are the wire form Terraform expects, not members to route through the string formatter
+#pragma warning disable MsgPack104
+
 /// <summary>
-/// Writes credentials as the map(object) declared in the schema. MessagePack builds the formatter of a
-/// generic collection through reflection, which does not survive Native AOT.
+/// Writes credentials as the map(object) declared in the schema, with the attribute names of the
+/// schema, which the formatter of the record would not produce.
 /// </summary>
-public sealed class FolderCredentialMapFormatter : IMessagePackFormatter<IDictionary<string, FolderCredentialEntry>?>
+public sealed partial class FolderCredentialMapFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, IDictionary<string, FolderCredentialEntry>?>
 {
-    public void Serialize(ref MessagePackWriter writer, IDictionary<string, FolderCredentialEntry>? value, MessagePackSerializerOptions options)
+    public void Initialize(MessagePackFormatterResolver resolver)
+    {
+    }
+
+    public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, IDictionary<string, FolderCredentialEntry>? value)
     {
         if (value is null)
         {
-            writer.WriteNil();
+            buffer.WriteNil();
             return;
         }
 
-        writer.WriteMapHeader(value.Count);
+        buffer.WriteMapHeader(value.Count);
 
         foreach (var (title, credential) in value)
         {
-            writer.Write(title);
-            writer.WriteMapHeader(FolderCredentialEntry.AttributeNames.Length);
-            writer.Write(FolderCredentialEntry.SECRET_ID);
-            writer.Write(credential.SecretId);
-            writer.Write(FolderCredentialEntry.USERNAME);
-            writer.Write(credential.Username);
-            writer.Write(FolderCredentialEntry.PASSWORD);
-            writer.Write(credential.Password);
-            writer.Write(FolderCredentialEntry.CREATED_ON);
-            writer.Write(credential.CreatedOn);
-            writer.Write(FolderCredentialEntry.CREATED_BY);
-            writer.Write(credential.CreatedBy);
-            writer.Write(FolderCredentialEntry.MODIFIED_ON);
-            writer.Write(credential.ModifiedOn);
-            writer.Write(FolderCredentialEntry.MODIFIED_BY);
-            writer.Write(credential.ModifiedBy);
+            buffer.WriteString(title);
+            buffer.WriteMapHeader(FolderCredentialEntry.AttributeNames.Length);
+            buffer.WriteString(FolderCredentialEntry.SECRET_ID);
+            buffer.WriteString(credential.SecretId);
+            buffer.WriteString(FolderCredentialEntry.USERNAME);
+            buffer.WriteString(credential.Username);
+            buffer.WriteString(FolderCredentialEntry.PASSWORD);
+            buffer.WriteString(credential.Password);
+            buffer.WriteString(FolderCredentialEntry.CREATED_ON);
+            buffer.WriteString(credential.CreatedOn);
+            buffer.WriteString(FolderCredentialEntry.CREATED_BY);
+            buffer.WriteString(credential.CreatedBy);
+            buffer.WriteString(FolderCredentialEntry.MODIFIED_ON);
+            buffer.WriteString(credential.ModifiedOn);
+            buffer.WriteString(FolderCredentialEntry.MODIFIED_BY);
+            buffer.WriteString(credential.ModifiedBy);
         }
     }
 
-    public IDictionary<string, FolderCredentialEntry>? Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
+    public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref IDictionary<string, FolderCredentialEntry>? value)
     {
-        if (reader.TryReadNil())
-            return null;
+        if (buffer.TryReadNil())
+        {
+            value = null;
+            return;
+        }
 
-        var count = reader.ReadMapHeader();
+        var count = buffer.ReadMapHeader(ref state);
         var credentials = new Dictionary<string, FolderCredentialEntry>(count, StringComparer.Ordinal);
 
         for (var i = 0; i < count; i++)
         {
-            var title = reader.ReadString()!;
+            var title = buffer.ReadString()!;
             string secretId = string.Empty, username = string.Empty, password = string.Empty;
             string? createdOn = null, createdBy = null, modifiedOn = null, modifiedBy = null;
-            var attributes = reader.ReadMapHeader();
+            var attributes = buffer.ReadMapHeader(ref state);
 
             for (var j = 0; j < attributes; j++)
             {
-                switch (reader.ReadString())
+                switch (buffer.ReadString())
                 {
-                    case FolderCredentialEntry.SECRET_ID:   secretId = reader.ReadString() ?? string.Empty; break;
-                    case FolderCredentialEntry.USERNAME:    username = reader.ReadString() ?? string.Empty; break;
-                    case FolderCredentialEntry.PASSWORD:    password = reader.ReadString() ?? string.Empty; break;
-                    case FolderCredentialEntry.CREATED_ON:  createdOn = reader.ReadString(); break;
-                    case FolderCredentialEntry.CREATED_BY:  createdBy = reader.ReadString(); break;
-                    case FolderCredentialEntry.MODIFIED_ON: modifiedOn = reader.ReadString(); break;
-                    case FolderCredentialEntry.MODIFIED_BY: modifiedBy = reader.ReadString(); break;
-                    default: reader.Skip(); break;
+                    case FolderCredentialEntry.SECRET_ID:   secretId = buffer.ReadString() ?? string.Empty; break;
+                    case FolderCredentialEntry.USERNAME:    username = buffer.ReadString() ?? string.Empty; break;
+                    case FolderCredentialEntry.PASSWORD:    password = buffer.ReadString() ?? string.Empty; break;
+                    case FolderCredentialEntry.CREATED_ON:  createdOn = buffer.ReadString(); break;
+                    case FolderCredentialEntry.CREATED_BY:  createdBy = buffer.ReadString(); break;
+                    case FolderCredentialEntry.MODIFIED_ON: modifiedOn = buffer.ReadString(); break;
+                    case FolderCredentialEntry.MODIFIED_BY: modifiedBy = buffer.ReadString(); break;
+                    default: buffer.Skip(); break;
                 }
             }
 
             credentials[title] = new FolderCredentialEntry(secretId, username, password, createdOn, createdBy, modifiedOn, modifiedBy);
         }
 
-        return credentials;
+        value = credentials;
     }
 }

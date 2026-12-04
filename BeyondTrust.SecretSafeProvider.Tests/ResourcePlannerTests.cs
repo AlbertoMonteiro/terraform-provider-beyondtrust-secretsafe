@@ -169,14 +169,15 @@ public class ResourcePlannerTests
         var result = SmartSerializer.Deserialize<FolderCredentialData>(serialized);
 
         // Assert
-        var owners = new MessagePackReader(TerraformObject.Read(serialized)!["owners"]);
+        var owners = TerraformObject.Read(serialized)!["owners"];
         await Assert.That(ReadFirstOwnerAttribute(owners)).IsEqualTo("owner_id");
         await Assert.That(new MessagePackReader(TerraformObject.Read(serialized)!["modified_on"]).NextMessagePackType).IsEqualTo(MessagePackType.String);
         await Assert.That(result.Owners![0].OwnerId).IsEqualTo(1048);
     }
 
-    private static string? ReadFirstOwnerAttribute(MessagePackReader reader)
+    private static string? ReadFirstOwnerAttribute(byte[] owners)
     {
+        using var reader = new MessagePackReader(owners);
         reader.ReadArrayHeader();
         reader.ReadMapHeader();
         return reader.ReadString();
