@@ -11,7 +11,7 @@ public static class SmartSerializer
     {
         var data = dynamicValue switch
         {
-            { Msgpack.IsEmpty: false } => MessagePackSerializer.Deserialize<T>(dynamicValue.Msgpack.Memory),
+            { Msgpack.IsEmpty: false } => MessagePackSerializer.Deserialize<T>(dynamicValue.Msgpack.Span, MessagePackOptions.Default),
             { Json.IsEmpty: false } => JsonSerializer.Deserialize<T>(dynamicValue.Json.Span, Json.Default.Options)!,
             _ => default
         };
@@ -22,7 +22,7 @@ public static class SmartSerializer
     public static DynamicValue Serialize<T>(T @object)
         => new()
         {
-            Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(@object)),
+            Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(@object, MessagePackOptions.Default)),
             Json = ByteString.CopyFrom(JsonSerializer.SerializeToUtf8Bytes(@object, Json.Default.Options))
         };
 }

@@ -58,7 +58,7 @@ Native AOT compilation with `PublishAot=true` and `TrimMode=full` means:
 
 **Impact on our design:**
 - Use `System.Text.Json` with `JsonSourceGenerationContext` for JSON serialization
-- Use `MessagePack` with code generation for binary serialization
+- Use `MessagePack` 4 with its source generator and the AOT chain (`MessagePackFormatterFactory.DefaultAot`) for binary serialization
 - Explicitly register all service types in dependency injection at startup
 - Avoid generic reflection patterns in gRPC service implementation
 
@@ -323,9 +323,15 @@ After apply, every attribute set in the configuration must keep the planned valu
 
 Terraform plans a null object when destroying, so handlers must check for it before anything else. File secrets have no update: every configurable attribute is in `FolderFileSecretData.ReplaceAttributes`, and a change replaces the secret.
 
-### Owners in Native AOT
+### MessagePack Options
 
-MessagePack builds the formatter of `IList<T>` through reflection, which fails in Native AOT with a `MissingMethodException` even though the same code works in `dotnet run`. `OwnerInfoListFormatter` avoids that and writes the `list(object)` the schema declares. Test collections on the published binary, not only in the test suite.
+Every MessagePack call goes through `MessagePackOptions.Default`, built once on `MessagePackFormatterFactory.DefaultAot`, which has no runtime code generation. MessagePack 4 checks nullable annotations and `required` members on read by default. The provider turns both checks off: Terraform sends nil for any attribute (an unknown value cleared by `ClearUnknown`, an imported state, a partial configuration), and MessagePack 3 read those as null. The handlers validate what they need.
+
+### Collections in the Schema Format
+
+`OwnerInfoListFormatter`, `FolderCredentialMapFormatter` and `FolderCredentialMetadataMapFormatter` write the `list(object)` and `map(object)` the schema declares, with its snake_case attribute names, which the formatter of a record would not produce. They are generic over the MessagePack buffers and referenced as open generics (`typeof(OwnerInfoListFormatter<,>)`). The strings they write are the wire form itself, so they suppress `MsgPack104`.
+
+Under MessagePack 3 these formatters also avoided the reflection-built formatter of `IList<T>`, which failed in Native AOT with a `MissingMethodException`. `MessagePackWireFormatTests` pins the bytes written by MessagePack 3.1.4, so a serializer upgrade that changes what Terraform receives fails there. Test collections on the published binary as well, not only in the test suite.
 
 ## Ephemeral Resources
 

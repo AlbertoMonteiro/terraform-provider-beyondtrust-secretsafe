@@ -19,7 +19,7 @@ public class FolderCredentialsMetadataData
     public string? FolderName { get; set; }
 
     [Key(CREDENTIALS)]
-    [MessagePackFormatter(typeof(FolderCredentialMetadataMapFormatter))]
+    [MessagePackFormatter(typeof(FolderCredentialMetadataMapFormatter<,>))]
     public Dictionary<string, FolderCredentialMetadataEntry>? Credentials { get; set; }
 
     public static Schema GetSchema()

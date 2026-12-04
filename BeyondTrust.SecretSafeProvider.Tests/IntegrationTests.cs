@@ -3,6 +3,7 @@ using BeyondTrust.SecretSafeProvider.Services.DataSources;
 using BeyondTrust.SecretSafeProvider.Services.EphemeralResources;
 using BeyondTrust.SecretSafeProvider.Tests.Proto;
 using Google.Protobuf;
+using BeyondTrust.SecretSafeProvider.Serialization;
 using MessagePack;
 using System.Text.Json;
 
@@ -67,7 +68,7 @@ public class IntegrationTests(AspireSetup aspire)
             Config = new()
             {
                 Json = ByteString.Empty,
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(credential)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(credential, MessagePackOptions.Default)),
             }
         };
 
@@ -78,7 +79,7 @@ public class IntegrationTests(AspireSetup aspire)
         await Assert.That(resp.Diagnostics).IsEmpty();
         await Assert.That(resp.State).IsNotNull();
 
-        var responseData = MessagePackSerializer.Deserialize<CredentialData>(resp.State.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<CredentialData>(resp.State.Msgpack.Span, MessagePackOptions.Default);
         await Assert.That(responseData.Username).IsEqualTo("service-account");
         await Assert.That(responseData.Password).IsEqualTo("SuperSecret123!");
         await Assert.That(responseData.SecretId).IsEqualTo(credential.SecretId);
@@ -111,7 +112,7 @@ public class IntegrationTests(AspireSetup aspire)
         await Assert.That(resp.Diagnostics).IsEmpty();
         await Assert.That(resp.State).IsNotNull();
 
-        var responseData = MessagePackSerializer.Deserialize<CredentialData>(resp.State.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<CredentialData>(resp.State.Msgpack.Span, MessagePackOptions.Default);
         await Assert.That(responseData.Username).IsEqualTo("service-account");
         await Assert.That(responseData.Password).IsEqualTo("SuperSecret123!");
         await Assert.That(responseData.SecretId).IsEqualTo(credential.SecretId);
@@ -155,7 +156,7 @@ public class IntegrationTests(AspireSetup aspire)
             Config = new()
             {
                 Json = ByteString.Empty,
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(fileDownload)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(fileDownload, MessagePackOptions.Default)),
             }
         };
 
@@ -166,7 +167,7 @@ public class IntegrationTests(AspireSetup aspire)
         await Assert.That(resp.Diagnostics).IsEmpty();
         await Assert.That(resp.State).IsNotNull();
 
-        var responseData = MessagePackSerializer.Deserialize<FileDownloadData>(resp.State.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<FileDownloadData>(resp.State.Msgpack.Span, MessagePackOptions.Default);
         var expectedContent = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("secret-file-content-from-wiremock"));
         await Assert.That(responseData.FileContentBase64).IsEqualTo(expectedContent);
         await Assert.That(responseData.FileName).IsEqualTo("secret.txt");
@@ -200,7 +201,7 @@ public class IntegrationTests(AspireSetup aspire)
             TypeName = CredentialDataSourceHandler.TYPE_NAME,
             Config = new()
             {
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(credential)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(credential, MessagePackOptions.Default)),
             }
         };
 
@@ -211,7 +212,7 @@ public class IntegrationTests(AspireSetup aspire)
         await Assert.That(resp.Diagnostics).IsEmpty();
         await Assert.That(resp.RenewAt).IsNull();
 
-        var responseData = MessagePackSerializer.Deserialize<CredentialData>(resp.Result.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<CredentialData>(resp.Result.Msgpack.Span, MessagePackOptions.Default);
         await Assert.That(responseData.Username).IsEqualTo("service-account");
         await Assert.That(responseData.Password).IsEqualTo("SuperSecret123!");
         await Assert.That(responseData.SecretId).IsEqualTo(credential.SecretId);
@@ -258,7 +259,7 @@ public class IntegrationTests(AspireSetup aspire)
             TypeName = FolderCredentialsDataSourceHandler.TYPE_NAME,
             Config = new()
             {
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder, MessagePackOptions.Default)),
             }
         };
 
@@ -268,7 +269,7 @@ public class IntegrationTests(AspireSetup aspire)
         // Assert
         await Assert.That(resp.Diagnostics).IsEmpty();
 
-        var responseData = MessagePackSerializer.Deserialize<FolderCredentialsData>(resp.State.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<FolderCredentialsData>(resp.State.Msgpack.Span, MessagePackOptions.Default);
         await Assert.That(responseData.FolderId).IsEqualTo("7c77c6d6-a1b2-4c3d-8e9f-0123456789ab");
         await Assert.That(responseData.FolderName).IsEqualTo(folderName);
         await Assert.That(responseData.Credentials!.Keys).IsEquivalentTo(["db-admin", "api-client"]);
@@ -290,7 +291,7 @@ public class IntegrationTests(AspireSetup aspire)
             TypeName = FolderCredentialsMetadataDataSourceHandler.TYPE_NAME,
             Config = new()
             {
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder, MessagePackOptions.Default)),
             }
         };
 
@@ -300,11 +301,11 @@ public class IntegrationTests(AspireSetup aspire)
         // Assert
         await Assert.That(resp.Diagnostics).IsEmpty();
 
-        var responseData = MessagePackSerializer.Deserialize<FolderCredentialsMetadataData>(resp.State.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<FolderCredentialsMetadataData>(resp.State.Msgpack.Span, MessagePackOptions.Default);
         await Assert.That(responseData.FolderId).IsEqualTo("7c77c6d6-a1b2-4c3d-8e9f-0123456789ab");
         await Assert.That(responseData.Credentials!.Keys).IsEquivalentTo(["db-admin", "api-client"]);
         await Assert.That(responseData.Credentials!["db-admin"].ModifiedOn).IsEqualTo("2026-10-21T08:30:00.25Z");
-        await Assert.That(MessagePackSerializer.ConvertToJson(resp.State.Msgpack.Memory)).DoesNotContain("FolderDbSecret123!");
+        await Assert.That(MessagePackSerializer.ConvertToJson(resp.State.Msgpack.Span)).DoesNotContain("FolderDbSecret123!");
     }
 
     [Test]
@@ -318,7 +319,7 @@ public class IntegrationTests(AspireSetup aspire)
             TypeName = FolderCredentialsDataSourceHandler.TYPE_NAME,
             Config = new()
             {
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder, MessagePackOptions.Default)),
             }
         };
 
@@ -343,7 +344,7 @@ public class IntegrationTests(AspireSetup aspire)
             TypeName = FolderCredentialsEphemeralResourceHandler.TYPE_NAME,
             Config = new()
             {
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(folder, MessagePackOptions.Default)),
             }
         };
 
@@ -353,7 +354,7 @@ public class IntegrationTests(AspireSetup aspire)
         // Assert
         await Assert.That(resp.Diagnostics).IsEmpty();
 
-        var responseData = MessagePackSerializer.Deserialize<FolderCredentialsData>(resp.Result.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<FolderCredentialsData>(resp.Result.Msgpack.Span, MessagePackOptions.Default);
         await Assert.That(responseData.FolderId).IsEqualTo("7c77c6d6-a1b2-4c3d-8e9f-0123456789ab");
         await Assert.That(responseData.FolderName).IsEqualTo(folderName);
         await Assert.That(responseData.Credentials!.Keys).IsEquivalentTo(["db-admin", "api-client"]);
@@ -372,7 +373,7 @@ public class IntegrationTests(AspireSetup aspire)
             TypeName = FileDownloadDataSourceHandler.TYPE_NAME,
             Config = new()
             {
-                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(fileDownload)),
+                Msgpack = ByteString.CopyFrom(MessagePackSerializer.Serialize(fileDownload, MessagePackOptions.Default)),
             }
         };
 
@@ -382,7 +383,7 @@ public class IntegrationTests(AspireSetup aspire)
         // Assert
         await Assert.That(resp.Diagnostics).IsEmpty();
 
-        var responseData = MessagePackSerializer.Deserialize<FileDownloadData>(resp.Result.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<FileDownloadData>(resp.Result.Msgpack.Span, MessagePackOptions.Default);
         var expectedContent = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("secret-file-content-from-wiremock"));
         await Assert.That(responseData.FileContentBase64).IsEqualTo(expectedContent);
         await Assert.That(responseData.FileName).IsEqualTo("secret.txt");
@@ -411,7 +412,7 @@ public class IntegrationTests(AspireSetup aspire)
         await Assert.That(resp.Diagnostics).IsEmpty();
         await Assert.That(resp.State).IsNotNull();
 
-        var responseData = MessagePackSerializer.Deserialize<FileDownloadData>(resp.State.Msgpack.Memory);
+        var responseData = MessagePackSerializer.Deserialize<FileDownloadData>(resp.State.Msgpack.Span, MessagePackOptions.Default);
         var expectedContent = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("secret-file-content-from-wiremock"));
         await Assert.That(responseData.FileContentBase64).IsEqualTo(expectedContent);
         await Assert.That(responseData.FileName).IsEqualTo("secret.txt");

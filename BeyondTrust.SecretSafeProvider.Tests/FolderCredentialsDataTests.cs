@@ -1,3 +1,4 @@
+using BeyondTrust.SecretSafeProvider.Serialization;
 using BeyondTrust.SecretSafeProvider.Models;
 using MessagePack;
 
@@ -20,7 +21,7 @@ public class FolderCredentialsDataTests
         };
 
         // Act
-        var result = MessagePackSerializer.Deserialize<FolderCredentialsData>(MessagePackSerializer.Serialize(sut));
+        var result = MessagePackSerializer.Deserialize<FolderCredentialsData>(MessagePackSerializer.Serialize(sut, MessagePackOptions.Default), MessagePackOptions.Default);
 
         // Assert
         await Assert.That(result.FolderId).IsEqualTo(sut.FolderId);
@@ -37,7 +38,7 @@ public class FolderCredentialsDataTests
         var sut = new FolderCredentialsData { FolderName = "app", Credentials = new Dictionary<string, FolderCredentialEntry>() };
 
         // Act
-        var result = MessagePackSerializer.Deserialize<FolderCredentialsData>(MessagePackSerializer.Serialize(sut));
+        var result = MessagePackSerializer.Deserialize<FolderCredentialsData>(MessagePackSerializer.Serialize(sut, MessagePackOptions.Default), MessagePackOptions.Default);
 
         // Assert
         await Assert.That(result.Credentials).IsNotNull();
@@ -51,7 +52,7 @@ public class FolderCredentialsDataTests
         var sut = new FolderCredentialsData { FolderName = "app" };
 
         // Act
-        var result = MessagePackSerializer.Deserialize<FolderCredentialsData>(MessagePackSerializer.Serialize(sut));
+        var result = MessagePackSerializer.Deserialize<FolderCredentialsData>(MessagePackSerializer.Serialize(sut, MessagePackOptions.Default), MessagePackOptions.Default);
 
         // Assert
         await Assert.That(result.FolderName).IsEqualTo("app");
@@ -70,7 +71,7 @@ public class FolderCredentialsDataTests
         };
 
         // Act
-        var json = MessagePackSerializer.ConvertToJson(MessagePackSerializer.Serialize(sut));
+        var json = MessagePackSerializer.ConvertToJson(MessagePackSerializer.Serialize(sut, MessagePackOptions.Default));
 
         // Assert
         await Assert.That(json).Contains("""

@@ -1,4 +1,3 @@
-using System.Buffers;
 using BeyondTrust.SecretSafeProvider.Proto;
 using Google.Protobuf;
 using MessagePack;
@@ -20,7 +19,7 @@ public static class TerraformObject
         if (value is null || value.Msgpack.IsEmpty)
             return null;
 
-        var reader = new MessagePackReader(value.Msgpack.Memory);
+        using var reader = new MessagePackReader(value.Msgpack.Memory);
 
         if (reader.TryReadNil())
             return null;
@@ -31,7 +30,7 @@ public static class TerraformObject
         for (var i = 0; i < count; i++)
         {
             var name = reader.ReadString()!;
-            attributes[name] = reader.ReadRaw().ToArray();
+            attributes[name] = reader.ReadRaw();
         }
 
         return attributes;
@@ -39,20 +38,17 @@ public static class TerraformObject
 
     public static DynamicValue Write(Dictionary<string, byte[]> attributes)
     {
-        var buffer = new ArrayBufferWriter<byte>();
-        var writer = new MessagePackWriter(buffer);
+        using var writer = new MessagePackWriter();
 
         writer.WriteMapHeader(attributes.Count);
 
         foreach (var (name, value) in attributes)
         {
-            writer.Write(name);
+            writer.WriteString(name);
             writer.WriteRaw(value);
         }
 
-        writer.Flush();
-
-        return new DynamicValue { Msgpack = ByteString.CopyFrom(buffer.WrittenSpan) };
+        return new DynamicValue { Msgpack = ByteString.CopyFrom(writer.ToArray()) };
     }
 
     public static void MarkUnknown(Dictionary<string, byte[]> attributes, string name)
@@ -81,5 +77,5 @@ public static class TerraformObject
     }
 
     private static bool IsUnknown(byte[] value)
-        => new MessagePackReader(value).NextMessagePackType == MessagePackType.Extension;
+        => value.Length > 0 && MessagePackCode.ToMessagePackType(value[0]) == MessagePackType.Extension;
 }
