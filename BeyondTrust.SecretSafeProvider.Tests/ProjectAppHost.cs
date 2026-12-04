@@ -7,7 +7,7 @@ using Projects;
 
 namespace BeyondTrust.SecretSafeProvider.Tests;
 
-public class ProjectAppHost() : DistributedApplicationFactory(typeof(BeyondTrust_SecretSafeProvider))
+public class ProjectAppHost() : DistributedApplicationFactory(typeof(BeyondTrust_SecretSafeProvider_AppHost))
 {
     protected override void OnBuilderCreating(DistributedApplicationOptions opts, HostApplicationBuilderSettings hostOptions)
     {
