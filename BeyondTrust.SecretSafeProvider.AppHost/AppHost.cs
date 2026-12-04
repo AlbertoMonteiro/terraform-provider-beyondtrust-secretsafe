@@ -21,7 +21,7 @@ var secretsafe = builder
 //    .WithReference(secretsafe)
 //    .WithEnvironment("BEYONDTRUST_URL", secretsafe.Resource.GetEndpoint("http")); ;
 
-builder.AddProject<Projects.BeyondTrust_SecretSafeProvider>("provider")
+builder.AddDotnetProject("provider", Path.Combine("..", "BeyondTrust.SecretSafeProvider", "BeyondTrust.SecretSafeProvider.csproj"))
     .WithHttpsEndpoint(port: 9999, targetPort: 5000, name: "direct")
     .WaitFor(secretsafe)
     .WithReference(secretsafe)
